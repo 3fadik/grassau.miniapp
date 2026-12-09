@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grassau Bot – Befehle</title>
+<meta name="claude:search" content="Eine Telegram-Mini-App mit allen Befehlen des Grassau-Arbeitsgruppen-Bots. Befehle sind nach Bereichen gruppiert (Aufgaben, Termine, Bestellungen, Suche, Admin), lassen sich durchsuchen und per Tipp kopieren. Kompaktes, mobiles Design in den Farben des Telegram-Themes.">
+<style>
+/* VOICE: ruhig, sachlich, wie eine laminierte Kurzreferenz im Servicewagen
+   IDEA: Kurzreferenzkarte eines IT-Technikers – Register mit farbigen Reitern
+   PICTURE: der Befehlsstapel selbst; oben der Ablauf General → Thema → 👍 als Linie
+   COLOUR and TYPE: Telegram-Theme (Blau), Reiterfarben = Themenfarben des Bots; Figtree
+   LAYOUT: eine Spalte, Suchfeld, Reiterleiste, Karten mit Befehl links, Erklärung darunter */
+@import url('https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800&display=swap');
+:root{color-scheme:light dark;
+ --bg:var(--tg-theme-secondary-bg-color,light-dark(#eef2f7,#0f1720));
+ --card:var(--tg-theme-bg-color,light-dark(#ffffff,#18222d));
+ --ink:var(--tg-theme-text-color,light-dark(#111a24,#e9eef4));
+ --mute:var(--tg-theme-hint-color,light-dark(#5d6b7a,#8c9aa9));
+ --acc:var(--tg-theme-button-color,#2a8bf2);--acc-ink:var(--tg-theme-button-text-color,#fff);
+ --line:light-dark(#dde4ec,#25313e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+header{padding:22px 16px 6px;max-width:720px;margin:auto}
+h1{font-size:32px;line-height:1.05;margin:0 0 6px;font-weight:800;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 16px;font-size:15px}
+.flow{display:flex;align-items:center;gap:0;margin:0 0 16px;background:var(--card);border-radius:16px;padding:14px 12px;box-shadow:0 1px 0 var(--line)}
+.step{flex:1;text-align:center;font-size:13px;color:var(--mute)}
+.step b{display:block;font-size:22px;margin-bottom:2px}
+.step span{display:block;color:var(--ink);font-weight:700;font-size:14px}
+.arrow{flex:none;width:18px;height:2px;background:var(--acc);position:relative}
+.arrow::after{content:"";position:absolute;right:-1px;top:-4px;border:5px solid transparent;border-left-color:var(--acc)}
+.search{width:100%;font:inherit;font-size:16px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px}
+.search:focus{outline:2px solid var(--acc);outline-offset:1px}
+nav{display:flex;gap:8px;overflow-x:auto;padding:12px 16px;max-width:720px;margin:auto;scrollbar-width:none}
+nav button{flex:none;font:inherit;font-size:14px;font-weight:700;border:0;border-radius:999px;padding:9px 14px;min-height:40px;background:var(--card);color:var(--ink);cursor:pointer;box-shadow:inset 0 0 0 1px var(--line)}
+nav button[aria-pressed=true]{background:var(--acc);color:var(--acc-ink);box-shadow:none}
+main{max-width:720px;margin:auto;padding:0 16px 40px}
+section{margin-top:18px}
+section h2{font-size:17px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+section h2 i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.cmd{background:var(--card);border-radius:14px;padding:12px 14px;margin-bottom:8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;box-shadow:0 1px 0 var(--line)}
+.cmd code{font:700 16px/1.3 Figtree,system-ui,sans-serif;color:var(--acc);overflow-wrap:anywhere}
+.cmd p{grid-column:1/-1;margin:0;color:var(--mute);font-size:14px}
+.cmd .who{font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:1px 6px;white-space:nowrap}
+.copy{grid-row:1;grid-column:2;font:inherit;font-size:13px;font-weight:700;border:0;border-radius:10px;padding:8px 12px;min-height:36px;background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc);cursor:pointer}
+.copy:focus-visible,nav button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.tip{background:var(--card);border-radius:14px;padding:12px 14px;margin-bottom:8px;font-size:14px;box-shadow:0 1px 0 var(--line)}
+.tip b{color:var(--ink)}
+.empty{color:var(--mute);text-align:center;padding:30px 0}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(80px);background:var(--ink);color:var(--card);padding:10px 16px;border-radius:12px;font-size:14px;transition:transform .25s}
+#toast.on{transform:translateX(-50%) translateY(0)}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<header>
+ <h1>Grassau Bot</h1>
+ <p class="sub">Alle Befehle auf einen Blick. Tippen zum Kopieren.</p>
+ <div class="flow" aria-label="Ablauf">
+  <div class="step"><b>💬</b><span>General</span>schreiben</div><div class="arrow"></div>
+  <div class="step"><b>🗂</b><span>Thema</span>Karte</div><div class="arrow"></div>
+  <div class="step"><b>🙋</b><span>Übernehmen</span>zuständig</div><div class="arrow"></div>
+  <div class="step"><b>👍</b><span>Erledigt</span>Bericht</div>
+ </div>
+ <input id="q" class="search" type="search" placeholder="Befehl suchen, z. B. Termin" autocomplete="off">
+</header>
+<nav id="tabs"></nav>
+<main id="list"></main>
+<div id="toast" role="status"></div>
+<script>
+{
+const GROUPS=[
+ {id:"alltag",name:"Alltag",color:"#2a8bf2",items:[
+  ["","Einfach in General schreiben","Der Bot erkennt selbst: Bestellung, Aufgabe, Termin oder Info und legt eine Karte im passenden Thema an.","alle"],
+  ["/meine","Meine Aufgaben","Deine offenen Aufgaben und Termine. Im Privatchat mit dem Bot reicht jede Nachricht.","alle"],
+  ["/offen","Alles Offene","Alle offenen Vorgänge der Gruppe mit Links.","alle"],
+  ["/help","Hilfe","Kurze Erklärung im Chat.","alle"]]},
+ {id:"aufgaben",name:"Aufgaben & Termine",color:"#fb6f5f",items:[
+  ["/aufgabe","Aufgabe anlegen","Text dahinter schreiben oder als Antwort auf eine Nachricht senden.","alle"],
+  ["/termin","Termin anlegen","Mit Datum und Uhrzeit. Landet sortiert in «📅 Termine».","alle"],
+  ["🙋","Ich übernehme","Knopf auf der Karte. Du bist zuständig, Erinnerungen gehen an dich.","alle"],
+  ["👍","Erledigt melden","Auf die Karte setzen. Der Bot fragt privat: was, wie lange, wer dabei, Material.","alle"]]},
+ {id:"bestellung",name:"Bestellungen",color:"#ffd67e",items:[
+  ["/bestellung","Bestellung anlegen","Amazon-Link oder Artikel und Menge. Amazon-Links werden automatisch erkannt.","alle"],
+  ["✅ Bestellt","Als bestellt markieren","Knopf auf der Karte, nur für den Einkauf und Admins.","Einkauf"]]},
+ {id:"info",name:"Infos & Suche",color:"#8eee98",items:[
+  ["/info","Info festhalten","Wichtige Absprache oder Notiz in «📌 Infos & Absprachen».","alle"],
+  ["#12","Vorgang anzeigen","Karte und kompletter Verlauf zu Nr. 12. Auch /vorgang 12 oder «info» als Antwort.","alle"],
+  ["/suche","Suchen","Alle Vorgänge durchsuchen, z. B. /suche Riemer.","alle"],
+  ["/kunde","Kunde nachschlagen","Kundenliste aus Jira, z. B. /kunde JRG.","alle"]]},
+ {id:"legende",name:"Reaktionen",color:"#6fb9f0",items:[
+  ["🤝","Bestellung erfasst","Karte liegt in «🛒 Bestellungen».","Bot"],
+  ["✍","Aufgabe erfasst","Karte liegt in «📋 Aufgaben».","Bot"],
+  ["🫡","Termin erfasst","Karte liegt in «📅 Termine», sortiert nach Datum.","Bot"],
+  ["👀","Info gespeichert","Liegt in «📌 Infos & Absprachen».","Bot"],
+  ["🤔","Rückfrage offen","Bitte mit «Antworten» auf die Frage des Bots reagieren.","Bot"],
+  ["👌","Erledigt","Bericht ist da, Vorgang geschlossen.","Bot"]]},
+ {id:"admin",name:"Admin",color:"#cb86db",items:[
+  ["/setup","Themen anlegen","Einmal nach dem Aktivieren der Themen.","Admin"],
+  ["/chef","Chef festlegen","Als Antwort auf eine Nachricht des Chefs.","Admin"],
+  ["/einkauf","Einkauf verwalten","/einkauf add oder remove als Antwort, ohne Zusatz: Liste.","Admin"]]}
+];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let tab="alle";
+const tabs=document.getElementById("tabs"),list=document.getElementById("list"),q=document.getElementById("q"),toast=document.getElementById("toast");
+function renderTabs(){
+ tabs.innerHTML=[["alle","Alle"],...GROUPS.map(g=>[g.id,g.name])].map(([id,n])=>`<button type="button" data-t="${id}" aria-pressed="${id===tab}">${esc(n)}</button>`).join("");
+}
+function render(){
+ const term=q.value.trim().toLowerCase();
+ const html=GROUPS.filter(g=>tab==="alle"||g.id===tab).map(g=>{
+  const rows=g.items.filter(it=>!term||it.join(" ").toLowerCase().includes(term));
+  if(!rows.length)return "";
+  return `<section><h2><i style="background:${g.color}"></i>${esc(g.name)}</h2>`+rows.map(([c,t,d,w])=>c.startsWith("/")
+   ?`<div class="cmd"><code>${esc(c)}</code><button class="copy" type="button" data-c="${esc(c)}">Kopieren</button><p><b>${esc(t)}</b> · ${esc(d)} <span class="who">${esc(w)}</span></p></div>`
+   :`<div class="tip"><b>${esc(c?c+" ":"")}${esc(t)}</b><br>${esc(d)} <span class="who">${esc(w)}</span></div>`).join("")+`</section>`;
+ }).join("");
+ list.innerHTML=html||`<p class="empty">Nichts gefunden.</p>`;
+}
+function say(t){toast.textContent=t;toast.classList.add("on");clearTimeout(say.t);say.t=setTimeout(()=>toast.classList.remove("on"),1600)}
+tabs.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;tab=b.dataset.t;renderTabs();render()});
+q.addEventListener("input",render);
+list.addEventListener("click",async e=>{const b=e.target.closest(".copy");if(!b)return;
+ try{await navigator.clipboard.writeText(b.dataset.c);say(b.dataset.c+" kopiert")}catch(_){say("Kopieren nicht möglich")}
+ try{window.Telegram&&Telegram.WebApp&&Telegram.WebApp.HapticFeedback.impactOccurred("light")}catch(_){}
+});
+renderTabs();render();
+const s=document.createElement("script");s.src="https://telegram.org/js/telegram-web-app.js";
+s.onload=()=>{try{Telegram.WebApp.ready();Telegram.WebApp.expand()}catch(_){}};document.head.appendChild(s);
+}
+</script>
+</body>
+</html>
