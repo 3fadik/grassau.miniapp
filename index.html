@@ -1,134 +1,160 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
+<link rel="icon" href="icon.png">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Grassau Bot – Befehle</title>
-<meta name="claude:search" content="Eine Telegram-Mini-App mit allen Befehlen des Grassau-Arbeitsgruppen-Bots. Befehle sind nach Bereichen gruppiert (Aufgaben, Termine, Bestellungen, Suche, Admin), lassen sich durchsuchen und per Tipp kopieren. Kompaktes, mobiles Design in den Farben des Telegram-Themes.">
+<title>Grassau Team</title>
+<meta name="claude:search" content="Telegram-Mini-App des Grassau-Teambots mit großem weißem Grassau-Logo auf blauem Grund. Drei Reiter zeigen offene Termine nach Tag, die eigenen Aufgaben und eine kurze Befehlsübersicht; ein Tipp auf einen Termin klappt Details auf. Schlicht, mobil, in Firmenblau.">
 <style>
-/* VOICE: ruhig, sachlich, wie eine laminierte Kurzreferenz im Servicewagen
-   IDEA: Kurzreferenzkarte eines IT-Technikers – Register mit farbigen Reitern
-   PICTURE: der Befehlsstapel selbst; oben der Ablauf General → Thema → 👍 als Linie
-   COLOUR and TYPE: Telegram-Theme (Blau), Reiterfarben = Themenfarben des Bots; Figtree
-   LAYOUT: eine Spalte, Suchfeld, Reiterleiste, Karten mit Befehl links, Erklärung darunter */
-@import url('https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800&display=swap');
-:root{color-scheme:light dark;
- --bg:var(--tg-theme-secondary-bg-color,light-dark(#eef2f7,#0f1720));
- --card:var(--tg-theme-bg-color,light-dark(#ffffff,#18222d));
- --ink:var(--tg-theme-text-color,light-dark(#111a24,#e9eef4));
- --mute:var(--tg-theme-hint-color,light-dark(#5d6b7a,#8c9aa9));
- --acc:var(--tg-theme-button-color,#2a8bf2);--acc-ink:var(--tg-theme-button-text-color,#fff);
- --line:light-dark(#dde4ec,#25313e)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* VOICE: ruhig, aufgeräumt, wie das Bedienteil eines guten Geräts
+   IDEA: Tagesplan im Servicewagen – Logo oben, Reiter, Termine wie eine Fahrliste
+   PICTURE: blaues Grassau-Band mit weißem Logo, darunter die Terminliste mit großen Uhrzeiten
+   COLOUR and TYPE: Grassau-Blau #0073ac / #005C88 / #003C56, weiß; Titillium Web wie grassau.com
+   LAYOUT: eine Spalte, max. 520px, Befehle als eigene Ansicht mit Zurück */
+@import url('https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700&display=swap');
+:root{color-scheme:dark;--blue:#1f6bff;--blue2:#0057ff;--deep:#03070f;
+ --bg:#050b1c;--card:#0b1830;--ink:#eef3ff;--mute:#8fa3c4;--line:#17305c}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
-header{padding:22px 16px 6px;max-width:720px;margin:auto}
-h1{font-size:32px;line-height:1.05;margin:0 0 6px;font-weight:800;text-wrap:balance}
-.sub{color:var(--mute);margin:0 0 16px;font-size:15px}
-.flow{display:flex;align-items:center;gap:0;margin:0 0 16px;background:var(--card);border-radius:16px;padding:14px 12px;box-shadow:0 1px 0 var(--line)}
-.step{flex:1;text-align:center;font-size:13px;color:var(--mute)}
-.step b{display:block;font-size:22px;margin-bottom:2px}
-.step span{display:block;color:var(--ink);font-weight:700;font-size:14px}
-.arrow{flex:none;width:18px;height:2px;background:var(--acc);position:relative}
-.arrow::after{content:"";position:absolute;right:-1px;top:-4px;border:5px solid transparent;border-left-color:var(--acc)}
-.search{width:100%;font:inherit;font-size:16px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px}
-.search:focus{outline:2px solid var(--acc);outline-offset:1px}
-nav{display:flex;gap:8px;overflow-x:auto;padding:12px 16px;max-width:720px;margin:auto;scrollbar-width:none}
-nav button{flex:none;font:inherit;font-size:14px;font-weight:700;border:0;border-radius:999px;padding:9px 14px;min-height:40px;background:var(--card);color:var(--ink);cursor:pointer;box-shadow:inset 0 0 0 1px var(--line)}
-nav button[aria-pressed=true]{background:var(--acc);color:var(--acc-ink);box-shadow:none}
-main{max-width:720px;margin:auto;padding:0 16px 40px}
-section{margin-top:18px}
-section h2{font-size:17px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
-section h2 i{width:10px;height:10px;border-radius:3px;display:inline-block}
-.cmd{background:var(--card);border-radius:14px;padding:12px 14px;margin-bottom:8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;box-shadow:0 1px 0 var(--line)}
-.cmd code{font:700 16px/1.3 Figtree,system-ui,sans-serif;color:var(--acc);overflow-wrap:anywhere}
-.cmd p{grid-column:1/-1;margin:0;color:var(--mute);font-size:14px}
-.cmd .who{font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:1px 6px;white-space:nowrap}
-.copy{grid-row:1;grid-column:2;font:inherit;font-size:13px;font-weight:700;border:0;border-radius:10px;padding:8px 12px;min-height:36px;background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc);cursor:pointer}
-.copy:focus-visible,nav button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.tip{background:var(--card);border-radius:14px;padding:12px 14px;margin-bottom:8px;font-size:14px;box-shadow:0 1px 0 var(--line)}
-.tip b{color:var(--ink)}
-.empty{color:var(--mute);text-align:center;padding:30px 0}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(80px);background:var(--ink);color:var(--card);padding:10px 16px;border-radius:12px;font-size:14px;transition:transform .25s}
-#toast.on{transform:translateX(-50%) translateY(0)}
-@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Titillium Web",system-ui,-apple-system,sans-serif;overflow-x:clip}
+header{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#0b1a3a 0%,#050b1c 55%,#02050d 100%);padding:30px 20px 40px;text-align:center}
+header .wave{position:absolute;left:0;right:0;bottom:0;width:100%;height:70px;pointer-events:none}
+header>*:not(.wave){position:relative}
+.logo{filter:drop-shadow(0 0 10px rgba(37,140,255,.35))}
+.logo{height:56px;width:auto;display:block;margin:0 auto}
+header p{color:#9fb8e0;margin:10px 0 0;font-size:15px;letter-spacing:.02em}
+main{max-width:520px;margin:auto;padding:18px 16px 32px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.btn{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;font:inherit;color:var(--ink);background:var(--card);border:0;border-radius:18px;padding:18px 16px;min-height:118px;cursor:pointer;box-shadow:0 1px 2px rgb(0 0 0/.06),0 0 0 1px var(--line);text-decoration:none;transition:transform .12s}
+.btn:active{transform:scale(.97)}
+.btn:focus-visible,.back:focus-visible,.row:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.ico{font-size:28px;line-height:1}
+.btn b{font-size:18px;font-weight:700;line-height:1.2}
+.btn span{font-size:13px;color:var(--mute);line-height:1.3}
+.hint{margin:18px 2px 0;color:var(--mute);font-size:14px;text-align:center}
+.hint em{font-style:normal;color:var(--ink);font-weight:600}
+#cmds{display:none}
+body.cmds #home{display:none}body.cmds #cmds{display:block}
+.back{font:inherit;font-weight:600;color:var(--blue);background:none;border:0;padding:8px 0;min-height:44px;cursor:pointer}
+h2{font-size:15px;color:var(--mute);font-weight:600;margin:16px 2px 6px}
+.list{background:var(--card);border-radius:16px;box-shadow:0 0 0 1px var(--line);overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;width:100%;font:inherit;color:var(--ink);background:none;border:0;border-top:1px solid var(--line);padding:12px 14px;text-align:left;cursor:pointer;min-height:52px}
+.row:first-child{border-top:0}
+.row code{font:700 16px/1.2 "Titillium Web",system-ui,sans-serif;color:var(--blue);flex:none;min-width:7.2em}
+.row span{font-size:14px;color:var(--mute);line-height:1.3}
+@media(prefers-color-scheme:dark){.row code{color:#4fb3e6}}
+.row code{color:#4fb8ff}
+#toast{position:fixed;left:50%;bottom:18px;transform:translate(-50%,90px);background:var(--deep);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;transition:transform .25s}
+#toast.on{transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){#toast,.btn{transition:none}}
+
+.tabs{display:flex;gap:6px;background:var(--card);border-radius:14px;padding:5px;box-shadow:0 0 0 1px var(--line);margin-bottom:14px;position:sticky;top:8px;z-index:2}
+.tab{flex:1;font:inherit;font-weight:600;font-size:15px;border:0;border-radius:10px;padding:9px 6px;min-height:44px;background:none;color:var(--mute);cursor:pointer}
+.tab[aria-selected=true]{background:linear-gradient(135deg,#00a8ff,#0057ff);color:#fff;box-shadow:0 0 14px rgba(0,120,255,.35)}
+.tab:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.day{font-size:14px;color:var(--mute);font-weight:600;margin:14px 4px 6px}
+.item{background:var(--card);border-radius:14px;box-shadow:0 0 0 1px var(--line);margin-bottom:8px;overflow:hidden}
+.item>button{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:2px 12px;width:100%;font:inherit;color:var(--ink);background:none;border:0;padding:12px 14px;text-align:left;cursor:pointer;min-height:56px}
+.item>button:focus-visible{outline:3px solid var(--blue);outline-offset:-3px}
+.time{grid-row:1/3;font-weight:700;font-size:18px;color:var(--blue);white-space:nowrap;align-self:center}
+.item.late .time{color:#c82a38}
+.ttl{font-weight:600;line-height:1.25}
+.sub2{font-size:13px;color:var(--mute);line-height:1.3}
+.det{display:none;padding:0 14px 14px calc(4.2em + 26px);font-size:14px;color:var(--mute)}
+.item.open .det{display:block}
+.det p{margin:2px 0}
+.det a{display:inline-block;margin-top:8px;color:var(--blue);font-weight:600;text-decoration:none;min-height:32px}
+.empty{background:var(--card);border-radius:14px;box-shadow:0 0 0 1px var(--line);padding:22px 16px;text-align:center;color:var(--mute)}
+.stamp{text-align:center;color:var(--mute);font-size:12px;margin-top:14px}
+@media(prefers-color-scheme:dark){.time{color:#4fb3e6}}
+.time{color:#4fb8ff}
+.search{width:100%;font:inherit;font-size:16px;padding:11px 14px;border-radius:12px;border:0;box-shadow:0 0 0 1px var(--line);background:var(--card);color:var(--ink);min-height:44px;margin-bottom:4px}
+.search:focus{outline:3px solid var(--blue)}
+body{background:linear-gradient(#050b1c,#03070f) fixed}
+.det a{color:#4fb8ff}
+.prof{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);box-shadow:0 0 0 1px var(--line);border-radius:14px;padding:10px 14px;margin-bottom:12px}
+.prof span{display:block;color:var(--mute);font-size:14px}
+.pedit{color:#fff;font-weight:600;text-decoration:none;background:linear-gradient(135deg,#00a8ff,#0057ff);padding:8px 14px;border-radius:10px;min-height:40px;display:inline-flex;align-items:center;white-space:nowrap}
 </style>
 </head>
 <body>
 <header>
- <h1>Grassau Bot</h1>
- <p class="sub">Alle Befehle auf einen Blick. Tippen zum Kopieren.</p>
- <div class="flow" aria-label="Ablauf">
-  <div class="step"><b>💬</b><span>General</span>schreiben</div><div class="arrow"></div>
-  <div class="step"><b>🗂</b><span>Thema</span>Karte</div><div class="arrow"></div>
-  <div class="step"><b>🙋</b><span>Übernehmen</span>zuständig</div><div class="arrow"></div>
-  <div class="step"><b>👍</b><span>Erledigt</span>Bericht</div>
- </div>
- <input id="q" class="search" type="search" placeholder="Befehl suchen, z. B. Termin" autocomplete="off">
+<svg class="logo" role="img" aria-label="Grassau" fill="#fff" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 823 257"><defs><linearGradient id="gb" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="823" y2="257"><stop offset="0" stop-color="#25c8ff"/><stop offset="1" stop-color="#1f5bff"/></linearGradient></defs><path fill="url(#gb)" d="M225.4 121.6c.6 9.6.6 12.3.6 24.3 0 36.3-1.2 45.9-7.5 57a40.4 40.4 0 0 1-25.8 19.5c-8.7 2.7-25.5 3.9-52.2 3.9-28.2 0-39.9-1.5-51.9-6.3-15.6-6.3-24-15.9-29-33.3-3-9.6-4-20.4-4-43.2 0-56.1.3-61.2 3.6-76.8C64 44.8 76 31.6 95.8 26.2c9-2.7 21.3-3.6 46.5-3.6 43 0 51.6 1.2 65.4 9.6a38 38 0 0 1 15.6 23.7c1.5 7.8 2.1 13.5 2.1 27.6h-30.6c-.9-32.4-4.8-34.8-55.2-34.8-31.5 0-42.6 3.3-48 15-4.2 9.3-5 20.4-5 60 0 42.6.8 52.5 5 61.5 5.4 11.7 17.1 15 53.1 15 24 0 34.8-1.5 41.4-6.3 6.3-4.2 9.3-17.1 9.3-38.7 0-1.5 0-5.4-.3-9.6h-56.7v-24Z"/><path fill="url(#gb)" d="m237 83.4-.3-13.1a83.6 83.6 0 0 0-1.5-14.4 53.7 53.7 0 0 0-3.4-11.6 38.4 38.4 0 0 0-7.6-11.9 37.2 37.2 0 0 0-9.6-7 42.6 42.6 0 0 0-12.8-5 34 34 0 0 0-5.1-.7h45.5L259 83.5Z"/><path fill="url(#gb)" d="M242.3 19.7h560.3v63.7H242.3z"/><path d="M237.6 121.8h50.7c24 0 32.3 8 32.3 30.6 0 20-3.9 26-18.5 28.7v.5c11.8 1 17.3 7.4 17.3 20.3v24.6h-16.2v-21.2c0-7.4-1.1-11-4.4-13.7-3.1-2.6-6-3.4-13.3-3.4h-32v38.3h-16Zm47 52.6c7.1 0 11.7-1 14.7-3.2 4-2.8 5.2-6.2 5.2-15.3 0-12.3-1.1-16-5.7-18.4a26.2 26.2 0 0 0-11.4-1.9h-33.8v38.8ZM354 205.5l-7.3 21h-17l36.6-104.8h23.4l37 104.8h-16.6l-7.4-21Zm24.3-71.2-20.3 59h40.8ZM496.5 151.3c0-7-.5-9.6-2-12-2.6-4-7.1-5.3-19.7-5.3-21.6 0-25.7 2.5-25.7 16.4 0 8.3 2 12.4 7.2 14 3 1.2 4.4 1.3 20.7 2 18.6 1 24.4 2 29.4 5.7 5.8 4.4 8 10.9 8 23.4 0 15.3-2.7 22.6-9.6 27-6.1 3.8-13.6 4.9-33.7 4.9-16.5 0-22.3-1-28.8-4.7-3.9-2.4-7.3-7.4-8.4-12.7a80 80 0 0 1-1.3-16.4h15.7c0 9.5.5 11.8 2.4 15.1 2.6 4.7 5.5 5.4 23 5.4 22.2 0 24.8-2 24.8-18.7 0-7.9-1.7-11.5-6-13.2-3-1.1-3-1.1-21-2.2-19-1-21.3-1.4-26.6-4-8.4-4-11.9-11.4-11.9-25.2 0-12 2.5-19.8 8-23.8 6.3-4.7 14.1-6.2 32.8-6.2 20.7 0 28.9 2.2 34 9.3 3 4.4 4.3 10 4.3 18v3.2ZM589 151.3c0-7-.4-9.6-2-12-2.4-4-7-5.3-19.5-5.3-21.7 0-25.8 2.5-25.8 16.4 0 8.3 2 12.4 7.2 14 3 1.2 4.4 1.3 20.8 2 18.5 1 24.3 2 29.3 5.7 5.8 4.4 8 10.9 8 23.4 0 15.3-2.6 22.6-9.6 27-6 3.8-13.6 4.9-33.7 4.9-16.5 0-22.3-1-28.7-4.7-4-2.4-7.4-7.4-8.5-12.7-1-4.7-1.1-7.7-1.3-16.4H541c0 9.5.5 11.8 2.4 15.1 2.7 4.7 5.5 5.4 23 5.4 22.2 0 24.9-2 24.9-18.7 0-7.9-1.8-11.5-6.2-13.2-2.8-1.1-2.8-1.1-21-2.2-19-1-21.1-1.4-26.5-4-8.3-4-11.8-11.4-11.8-25.2 0-12.1 2.6-19.8 8-23.9 6.3-4.7 14.2-6.1 32.8-6.1 20.8 0 29 2.2 34 9.3 3 4.4 4.4 10 4.4 18v3.2ZM636.8 205.5l-7.2 21h-17l36.6-104.8h23.4l37 104.8H693l-7.4-21Zm24.4-71.2-20.3 59h40.8ZM802.6 121.8v71.4c0 12.7-1.4 18.9-5.3 24-6.3 8-14.3 10.2-37.7 10.2-14.8 0-21.2-.8-26.9-3-11.6-4.7-15.2-12-15.2-30.6v-72h16v72c0 7.3.6 11.2 2 13.5 2.7 4.8 8.6 6.3 23.7 6.3 24.3 0 27.3-2.2 27.3-20.2v-71.6Z"/><path fill="url(#gb)" d="M45 83.4c.6-5.4 1.3-10 2-13.3a95.9 95.9 0 0 1 4.3-16.7 59.1 59.1 0 0 1 5.2-11 49.9 49.9 0 0 1 4.4-6 46 46 0 0 1 14.2-11.2 70.2 70.2 0 0 1 6.4-2.7c.4-.2 2.2-.9 4.6-1.6a19 19 0 0 1 3.8-.8 15.4 15.4 0 0 1 2-.1h-68l-.2 63.4Z"/><path fill="url(#gb)" d="M19.3 20h8.4v63.4h-8.4z"/></svg>
+<p>Team-Assistent</p>
+<svg class="wave" viewBox="0 0 400 70" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="wv" x1="0" x2="1"><stop offset="0" stop-color="#1f5bff" stop-opacity=".15"/><stop offset=".6" stop-color="#3fb4ff"/><stop offset="1" stop-color="#1f5bff" stop-opacity=".3"/></linearGradient><filter id="gl"><feGaussianBlur stdDeviation="2.2"/></filter></defs>
+<path d="M0 48 C90 40 150 66 230 54 S340 14 400 18" fill="none" stroke="url(#wv)" stroke-width="5" filter="url(#gl)" opacity=".8"/>
+<path d="M0 48 C90 40 150 66 230 54 S340 14 400 18" fill="none" stroke="url(#wv)" stroke-width="1.4"/>
+<path d="M0 58 C110 50 170 70 250 62 S350 30 400 32" fill="none" stroke="#2a6dff" stroke-opacity=".35" stroke-width="1"/>
+<path d="M0 64 C120 58 190 74 270 68 S360 44 400 46" fill="none" stroke="#2a6dff" stroke-opacity=".2" stroke-width="1"/></svg>
 </header>
-<nav id="tabs"></nav>
-<main id="list"></main>
+<main>
+<div class="tabs" role="tablist">
+ <button class="tab" role="tab" data-v="termine" aria-selected="true">📅 Termine</button>
+ <button class="tab" role="tab" data-v="meine" aria-selected="false">🙋 Meine</button>
+ <button class="tab" role="tab" data-v="befehle" aria-selected="false">📖 Befehle</button>
+</div>
+<div id="view"></div>
+</main>
 <div id="toast" role="status"></div>
 <script>
 {
-const GROUPS=[
- {id:"alltag",name:"Alltag",color:"#2a8bf2",items:[
-  ["","Einfach in General schreiben","Der Bot erkennt selbst: Bestellung, Aufgabe, Termin oder Info und legt eine Karte im passenden Thema an.","alle"],
-  ["/meine","Meine Aufgaben","Deine offenen Aufgaben und Termine. Im Privatchat mit dem Bot reicht jede Nachricht.","alle"],
-  ["/offen","Alles Offene","Alle offenen Vorgänge der Gruppe mit Links.","alle"],
-  ["/help","Hilfe","Kurze Erklärung im Chat.","alle"]]},
- {id:"aufgaben",name:"Aufgaben & Termine",color:"#fb6f5f",items:[
-  ["/aufgabe","Aufgabe anlegen","Text dahinter schreiben oder als Antwort auf eine Nachricht senden.","alle"],
-  ["/termin","Termin anlegen","Mit Datum und Uhrzeit. Landet sortiert in «📅 Termine».","alle"],
-  ["🙋","Ich übernehme","Knopf auf der Karte. Du bist zuständig, Erinnerungen gehen an dich.","alle"],
-  ["👍","Erledigt melden","Auf die Karte setzen. Der Bot fragt privat: was, wie lange, wer dabei, Material.","alle"]]},
- {id:"bestellung",name:"Bestellungen",color:"#ffd67e",items:[
-  ["/bestellung","Bestellung anlegen","Amazon-Link oder Artikel und Menge. Amazon-Links werden automatisch erkannt.","alle"],
-  ["✅ Bestellt","Als bestellt markieren","Knopf auf der Karte, nur für den Einkauf und Admins.","Einkauf"]]},
- {id:"info",name:"Infos & Suche",color:"#8eee98",items:[
-  ["/info","Info festhalten","Wichtige Absprache oder Notiz in «📌 Infos & Absprachen».","alle"],
-  ["#12","Vorgang anzeigen","Karte und kompletter Verlauf zu Nr. 12. Auch /vorgang 12 oder «info» als Antwort.","alle"],
-  ["/suche","Suchen","Alle Vorgänge durchsuchen, z. B. /suche Riemer.","alle"],
-  ["/kunde","Kunde nachschlagen","Kundenliste aus Jira, z. B. /kunde JRG.","alle"]]},
- {id:"legende",name:"Reaktionen",color:"#6fb9f0",items:[
-  ["🤝","Bestellung erfasst","Karte liegt in «🛒 Bestellungen».","Bot"],
-  ["✍","Aufgabe erfasst","Karte liegt in «📋 Aufgaben».","Bot"],
-  ["🫡","Termin erfasst","Karte liegt in «📅 Termine», sortiert nach Datum.","Bot"],
-  ["👀","Info gespeichert","Liegt in «📌 Infos & Absprachen».","Bot"],
-  ["🤔","Rückfrage offen","Bitte mit «Antworten» auf die Frage des Bots reagieren.","Bot"],
-  ["👌","Erledigt","Bericht ist da, Vorgang geschlossen.","Bot"]]},
- {id:"admin",name:"Admin",color:"#cb86db",items:[
-  ["/setup","Themen anlegen","Einmal nach dem Aktivieren der Themen.","Admin"],
-  ["/chef","Chef festlegen","Als Antwort auf eine Nachricht des Chefs.","Admin"],
-  ["/einkauf","Einkauf verwalten","/einkauf add oder remove als Antwort, ohne Zusatz: Liste.","Admin"]]}
+const COMMANDS=[
+ ["Alltag",[["/meine","Meine Aufgaben und Termine"],["/offen","Alles, was offen ist"],["#Nr.","Vorgang mit dieser Nummer und Verlauf (z. B. #12)"],["/suche Text","Suchen (z. B. /suche Drucker)"],["/kunde Name","Kunde nachschlagen (z. B. /kunde Musterschule)"],["/finde Thema","Nachricht im Chat finden – im Privatchat einfach Thema schreiben (z. B. Packliste Baustelle)"],["/app","Diese App mit aktuellen Daten öffnen"]]],
+ ["Anlegen",[["/aufgabe","Aufgabe – oder einfach in General schreiben"],["/termin","Termin mit Datum und Uhrzeit"],["/bestellung","Bestellung, Amazon-Links gehen automatisch"],["/info","Info oder Absprache festhalten"]]],
+ ["Auf der Karte",[["🙋","Ich übernehme – du bist zuständig"],["👍","Erledigt – Bot fragt kurz nach dem Bericht"],["✅","Bestellt – nur Einkauf"]]],
+ ["Admin",[["/setup","Themen anlegen"],["/team","Wer hat welche Rolle"]]]
 ];
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let tab="alle";
-const tabs=document.getElementById("tabs"),list=document.getElementById("list"),q=document.getElementById("q"),toast=document.getElementById("toast");
-function renderTabs(){
- tabs.innerHTML=[["alle","Alle"],...GROUPS.map(g=>[g.id,g.name])].map(([id,n])=>`<button type="button" data-t="${id}" aria-pressed="${id===tab}">${esc(n)}</button>`).join("");
+const WD=["So","Mo","Di","Mi","Do","Fr","Sa"];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function readData(){
+ const m=location.hash.match(/[#&]d=([A-Za-z0-9_-]+)/);if(!m)return null;
+ try{let b=m[1].replace(/-/g,"+").replace(/_/g,"/");while(b.length%4)b+="=";
+  const bytes=Uint8Array.from(atob(b),c=>c.charCodeAt(0));return JSON.parse(new TextDecoder().decode(bytes))}catch(_){return null}
 }
+const DEMO={"ts": "Beispieldaten", "p": {"n": "Max Mustermann", "r": "Praktikant", "z": "01.12.2026 – 28.02.2027"}, "t": [{"n": 1, "w": "2026-12-09 12:00", "t": "WLAN Raum 0.06", "c": "Musterschule", "o": "Max M.", "p": "Raum 0.06", "x": "WLAN-Access-Point prüfen", "y": "📅 Termin"}, {"n": 2, "w": "2026-12-10 09:00", "t": "Drucker einrichten", "c": "Beispiel GmbH", "p": "Büro", "k": "Frau Muster 0123 456789", "x": "Drucker einrichten", "y": "📅 Termin"}, {"n": 3, "w": "2026-12-12 14:30", "t": "Beamer Raum 1.01", "c": "Musterschule", "o": "Max M.", "p": "Raum 1.01", "x": "Beamer tauschen", "y": "📅 Termin"}], "m": [{"n": 1, "w": "2026-12-09 12:00", "t": "WLAN Raum 0.06", "c": "Musterschule", "o": "Max M.", "p": "Raum 0.06", "x": "WLAN-Access-Point prüfen", "y": "📅 Termin"}, {"n": 4, "w": "2026-12-11", "t": "Laptop neu aufsetzen", "c": "Beispiel GmbH", "o": "Max M.", "x": "Laptop neu aufsetzen", "y": "📋 Aufgabe"}, {"n": 3, "w": "2026-12-12 14:30", "t": "Beamer Raum 1.01", "c": "Musterschule", "o": "Max M.", "p": "Raum 1.01", "x": "Beamer tauschen", "y": "📅 Termin"}]};
+const D=readData()||(location.hash==="#demo"?DEMO:null);
+function parseD(s){const m=/^(\d{4})-(\d\d)-(\d\d)(?: (\d\d):(\d\d))?$/.exec(s||"");return m?{d:new Date(+m[1],m[2]-1,+m[3],+(m[4]||0),+(m[5]||0)),t:!!m[4]}:null}
+function dayLabel(d){const t=new Date();t.setHours(0,0,0,0);const x=new Date(d);x.setHours(0,0,0,0);const diff=Math.round((x-t)/864e5);
+ const base=`${WD[d.getDay()]} ${String(d.getDate()).padStart(2,"0")}.${String(d.getMonth()+1).padStart(2,"0")}.`;
+ return diff===0?"Heute · "+base:diff===1?"Morgen · "+base:diff<0?"Überfällig · "+base:base}
+const noData=`<div class="empty">Öffne die App über den Bot mit <b>/app</b>,<br>dann siehst du hier die aktuellen Daten.</div>`;
+function itemHTML(it,i){
+ const p=parseD(it.w),late=p&&(p.t?p.d<Date.now()-2*36e5:p.d<new Date(new Date().setHours(0,0,0,0)));
+ const time=p?(p.t?`${String(p.d.getHours()).padStart(2,"0")}:${String(p.d.getMinutes()).padStart(2,"0")}`:"ganzt."):"—";
+ const sub=[it.c,it.o?"🙋 "+it.o:"🙋 noch frei"].filter(Boolean).join(" · ");
+ const det=[it.p&&`<p>📍 ${esc(it.p)}</p>`,it.k&&`<p>☎ ${esc(it.k)}</p>`,it.x&&`<p>${esc(it.x)}</p>`,`<p>Nr. ${esc(it.n)}${it.y?" · "+esc(it.y):""}</p>`,
+  it.l&&`<a href="${esc(it.l)}">Im Chat öffnen ›</a>`].filter(Boolean).join("");
+ return `<div class="item${late?" late":""}" data-i="${i}"><button type="button" aria-expanded="false"><span class="time">${time}</span><span class="ttl">${esc(it.t)}</span><span class="sub2">${esc(sub)}</span></button><div class="det">${det}</div></div>`}
+function listView(items,emptyText){
+ if(!D)return noData;
+ if(!items.length)return `<div class="empty">${emptyText}</div>`;
+ let out="",last="";
+ items.forEach((it,i)=>{const p=parseD(it.w);const lbl=p?dayLabel(p.d):"Ohne Datum";if(lbl!==last){out+=`<div class="day">${esc(lbl)}</div>`;last=lbl}out+=itemHTML(it,i)});
+ return out+(D.ts?`<p class="stamp">Stand: ${esc(D.ts)} · neu laden mit /app</p>`:"")}
+function cmdView(){const f=(window._cq||"").toLowerCase();return COMMANDS.map(([g,rows])=>[g,rows.filter(r=>!f||r.join(" ").toLowerCase().includes(f))]).filter(([r])=>r.length).map(([g,rows])=>`<h2>${esc(g)}</h2><div class="list">`+rows.map(([c,d])=>`<button class="row" type="button" data-c="${esc(c)}"><code>${esc(c)}</code><span>${esc(d)}</span></button>`).join("")+`</div>`).join("")}
+const view=document.getElementById("view");let cur="termine",shown=[];
 function render(){
- const term=q.value.trim().toLowerCase();
- const html=GROUPS.filter(g=>tab==="alle"||g.id===tab).map(g=>{
-  const rows=g.items.filter(it=>!term||it.join(" ").toLowerCase().includes(term));
-  if(!rows.length)return "";
-  return `<section><h2><i style="background:${g.color}"></i>${esc(g.name)}</h2>`+rows.map(([c,t,d,w])=>c.startsWith("/")
-   ?`<div class="cmd"><code>${esc(c)}</code><button class="copy" type="button" data-c="${esc(c)}">Kopieren</button><p><b>${esc(t)}</b> · ${esc(d)} <span class="who">${esc(w)}</span></p></div>`
-   :`<div class="tip"><b>${esc(c?c+" ":"")}${esc(t)}</b><br>${esc(d)} <span class="who">${esc(w)}</span></div>`).join("")+`</section>`;
- }).join("");
- list.innerHTML=html||`<p class="empty">Nichts gefunden.</p>`;
-}
-function say(t){toast.textContent=t;toast.classList.add("on");clearTimeout(say.t);say.t=setTimeout(()=>toast.classList.remove("on"),1600)}
-tabs.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;tab=b.dataset.t;renderTabs();render()});
-q.addEventListener("input",render);
-list.addEventListener("click",async e=>{const b=e.target.closest(".copy");if(!b)return;
- try{await navigator.clipboard.writeText(b.dataset.c);say(b.dataset.c+" kopiert")}catch(_){say("Kopieren nicht möglich")}
- try{window.Telegram&&Telegram.WebApp&&Telegram.WebApp.HapticFeedback.impactOccurred("light")}catch(_){}
-});
-renderTabs();render();
+ if(cur==="befehle"){view.innerHTML=cmdView();return}
+ shown=cur==="termine"?(D&&D.t||[]):(D&&D.m||[]);
+ view.innerHTML=(cur==="meine"?profHTML():"")+listView(shown,cur==="termine"?"Keine offenen Termine 🎉":"Du hast nichts offen 🎉")}
+function profHTML(){const p=D&&D.p;if(!p)return"";const bot=D.b||"GrassauAgent";
+ return `<div class="prof"><div><b>👤 ${esc(p.n||"")}</b><span>${esc(p.r||"Mitarbeiter")}${p.z?" · "+esc(p.z):""}</span></div>`+
+ `<a class="pedit" href="https://t.me/${esc(bot)}?start=profil">✏️ Ändern</a></div>`}
+document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.closest(".tab");if(!b)return;cur=b.dataset.v;
+ document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected",t===b));render()});
+const toast=document.getElementById("toast");
+function say(t){toast.textContent=t;toast.classList.add("on");clearTimeout(say.t);say.t=setTimeout(()=>toast.classList.remove("on"),1500)}
+const tg=()=>window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initData!==undefined?window.Telegram.WebApp:null;
+view.addEventListener("click",async e=>{
+ const a=e.target.closest(".det a,.pedit");if(a){const w=tg();if(w){e.preventDefault();w.openTelegramLink(a.href)}return}
+ const head=e.target.closest(".item>button");if(head){const it=head.parentElement;const o=it.classList.toggle("open");head.setAttribute("aria-expanded",o);return}
+ const r=e.target.closest(".row");if(!r)return;const c=r.dataset.c;
+ if(!c.startsWith("/")){say(r.querySelector("span").textContent);return}
+ const cp=c.split(" ")[0]+(c.includes(" ")?" ":"");try{await navigator.clipboard.writeText(cp);say(cp.trim()+" kopiert")}catch(_){say(cp)}});
+render();
 const s=document.createElement("script");s.src="https://telegram.org/js/telegram-web-app.js";
-s.onload=()=>{try{Telegram.WebApp.ready();Telegram.WebApp.expand()}catch(_){}};document.head.appendChild(s);
+s.onload=()=>{const w=tg();if(!w)return;try{w.ready();w.expand();w.setHeaderColor("#0b1a3a");w.setBackgroundColor&&w.setBackgroundColor("#050b1c")}catch(_){}};
+document.head.appendChild(s);
 }
 </script>
 </body>
