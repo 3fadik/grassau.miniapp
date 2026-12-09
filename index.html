@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Grassau Team</title>
-<meta name="claude:search" content="Telegram-Mini-App des Grassau-Teambots mit großem weißem Grassau-Logo auf blauem Grund. Drei Reiter zeigen offene Termine nach Tag, die eigenen Aufgaben und eine kurze Befehlsübersicht; ein Tipp auf einen Termin klappt Details auf. Schlicht, mobil, in Firmenblau.">
+<meta name="claude:search" content="Telegram-Mini-App des Grassau-Teambots im dunklen Grassau-Stil. Der Reiter Termine ist ein Wochenkalender mit Punkten an Tagen mit Terminen; darunter die Termine des gewählten Tags mit Uhrzeit, Kunde, Zuständigem und Status. Dazu die eigenen Aufgaben mit Profil und eine Befehlsübersicht.">
 <style>
 /* VOICE: ruhig, aufgeräumt, wie das Bedienteil eines guten Geräts
    IDEA: Tagesplan im Servicewagen – Logo oben, Reiter, Termine wie eine Fahrliste
@@ -74,6 +74,25 @@ body{background:linear-gradient(#050b1c,#03070f) fixed}
 .det a{color:#4fb8ff}
 .prof{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);box-shadow:0 0 0 1px var(--line);border-radius:14px;padding:10px 14px;margin-bottom:12px}
 .prof span{display:block;color:var(--mute);font-size:14px}
+.cal{background:var(--card);border-radius:16px;box-shadow:0 0 0 1px var(--line);padding:8px 8px 10px;margin-bottom:12px;touch-action:pan-y}
+.calh{display:flex;align-items:center;justify-content:space-between;padding:0 2px 6px}
+.calh b{font-size:15px}
+.calh button{font:inherit;font-size:22px;line-height:1;color:#4fb8ff;background:none;border:0;min-width:44px;min-height:40px;border-radius:10px;cursor:pointer}
+.calh .tdy{font-size:13px;font-weight:600;min-width:0;padding:0 8px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.dbtn{font:inherit;color:var(--ink);background:none;border:0;border-radius:12px;padding:6px 0 8px;min-height:58px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px}
+.dbtn small{font-size:12px;color:var(--mute)}
+.dbtn b{font-size:17px}
+.dbtn i{width:6px;height:6px;border-radius:50%;background:transparent;margin-top:2px}
+.dbtn.has i{background:#4fb8ff}
+.dbtn.late i{background:#ff5a6a}
+.dbtn.now b{color:#4fb8ff}
+.dbtn[aria-pressed=true]{background:linear-gradient(135deg,#00a8ff,#0057ff);box-shadow:0 0 12px rgba(0,120,255,.35)}
+.dbtn[aria-pressed=true] small,.dbtn[aria-pressed=true] b{color:#fff}
+.dbtn[aria-pressed=true] i{background:#fff}
+.dbtn:focus-visible,.calh button:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+.stg{display:inline-block;margin-top:3px;font-size:12px;font-weight:600;color:#9fe3ff;background:#0f2b55;border-radius:8px;padding:1px 8px}
+.item.done{opacity:.55}
 .pedit{color:#fff;font-weight:600;text-decoration:none;background:linear-gradient(135deg,#00a8ff,#0057ff);padding:8px 14px;border-radius:10px;min-height:40px;display:inline-flex;align-items:center;white-space:nowrap}
 </style>
 </head>
@@ -101,7 +120,8 @@ body{background:linear-gradient(#050b1c,#03070f) fixed}
 const COMMANDS=[
  ["Alltag",[["/meine","Meine Aufgaben und Termine"],["/offen","Alles, was offen ist"],["#Nr.","Vorgang mit dieser Nummer und Verlauf (z. B. #12)"],["/suche Text","Suchen (z. B. /suche Drucker)"],["/kunde Name","Kunde nachschlagen (z. B. /kunde Musterschule)"],["/finde Thema","Nachricht im Chat finden – im Privatchat einfach Thema schreiben (z. B. Packliste Baustelle)"],["/app","Diese App mit aktuellen Daten öffnen"]]],
  ["Anlegen",[["/aufgabe","Aufgabe – oder einfach in General schreiben"],["/termin","Termin mit Datum und Uhrzeit"],["/bestellung","Bestellung, Amazon-Links gehen automatisch"],["/info","Info oder Absprache festhalten"]]],
- ["Auf der Karte",[["🙋","Ich übernehme – du bist zuständig"],["👍","Erledigt – Bot fragt kurz nach dem Bericht"],["✅","Bestellt – nur Einkauf"]]],
+ ["Auf der Karte",[["🙋","Ich übernehme – du bist zuständig"],["🚗 🔧","Unterwegs / Vor Ort – alle sehen, wo du bist"],["✅ Fertig","Erledigt – Bot fragt kurz nach dem Bericht"],["💬","Kommentar; Fotos per «Antworten» auf die Karte"],["📍","Route zur Adresse in Google Maps"]]],
+ ["Im Privatchat",[["➕ Neu","Aufgabe, Termin, Bestellung oder Info anlegen"],["📷","Foto vom Typenschild → Bestellung"],["🔎 Suchen","Nachricht im Chat finden"]]],
  ["Admin",[["/setup","Themen anlegen"],["/team","Wer hat welche Rolle"]]]
 ];
 const WD=["So","Mo","Di","Mi","Do","Fr","Sa"];
@@ -111,7 +131,7 @@ function readData(){
  try{let b=m[1].replace(/-/g,"+").replace(/_/g,"/");while(b.length%4)b+="=";
   const bytes=Uint8Array.from(atob(b),c=>c.charCodeAt(0));return JSON.parse(new TextDecoder().decode(bytes))}catch(_){return null}
 }
-const DEMO={"ts": "Beispieldaten", "p": {"n": "Max Mustermann", "r": "Praktikant", "z": "01.12.2026 – 28.02.2027"}, "t": [{"n": 1, "w": "2026-12-09 12:00", "t": "WLAN Raum 0.06", "c": "Musterschule", "o": "Max M.", "p": "Raum 0.06", "x": "WLAN-Access-Point prüfen", "y": "📅 Termin"}, {"n": 2, "w": "2026-12-10 09:00", "t": "Drucker einrichten", "c": "Beispiel GmbH", "p": "Büro", "k": "Frau Muster 0123 456789", "x": "Drucker einrichten", "y": "📅 Termin"}, {"n": 3, "w": "2026-12-12 14:30", "t": "Beamer Raum 1.01", "c": "Musterschule", "o": "Max M.", "p": "Raum 1.01", "x": "Beamer tauschen", "y": "📅 Termin"}], "m": [{"n": 1, "w": "2026-12-09 12:00", "t": "WLAN Raum 0.06", "c": "Musterschule", "o": "Max M.", "p": "Raum 0.06", "x": "WLAN-Access-Point prüfen", "y": "📅 Termin"}, {"n": 4, "w": "2026-12-11", "t": "Laptop neu aufsetzen", "c": "Beispiel GmbH", "o": "Max M.", "x": "Laptop neu aufsetzen", "y": "📋 Aufgabe"}, {"n": 3, "w": "2026-12-12 14:30", "t": "Beamer Raum 1.01", "c": "Musterschule", "o": "Max M.", "p": "Raum 1.01", "x": "Beamer tauschen", "y": "📅 Termin"}]};
+const DEMO={"ts": "Beispieldaten", "p": {"n": "Max Mustermann", "r": "Praktikant", "z": "01.12.2026 – 28.02.2027"}, "t": [{"n": 1, "w": "2026-12-09 12:00", "t": "WLAN Raum 0.06", "c": "Musterschule", "o": "Max M.", "p": "Raum 0.06", "x": "WLAN-Access-Point prüfen", "y": "📅 Termin", "s": "🔧 Vor Ort seit 11:52"}, {"n": 5, "w": "2026-12-08 10:00", "t": "Server-Update", "c": "Beispiel GmbH", "o": "Max M.", "y": "📅 Termin", "d": 1}, {"n": 2, "w": "2026-12-10 09:00", "t": "Drucker einrichten", "c": "Beispiel GmbH", "p": "Büro", "k": "Frau Muster 0123 456789", "x": "Drucker einrichten", "y": "📅 Termin"}, {"n": 3, "w": "2026-12-12 14:30", "t": "Beamer Raum 1.01", "c": "Musterschule", "o": "Max M.", "p": "Raum 1.01", "x": "Beamer tauschen", "y": "📅 Termin"}], "m": [{"n": 1, "w": "2026-12-09 12:00", "t": "WLAN Raum 0.06", "c": "Musterschule", "o": "Max M.", "p": "Raum 0.06", "x": "WLAN-Access-Point prüfen", "y": "📅 Termin"}, {"n": 4, "w": "2026-12-11", "t": "Laptop neu aufsetzen", "c": "Beispiel GmbH", "o": "Max M.", "x": "Laptop neu aufsetzen", "y": "📋 Aufgabe"}, {"n": 3, "w": "2026-12-12 14:30", "t": "Beamer Raum 1.01", "c": "Musterschule", "o": "Max M.", "p": "Raum 1.01", "x": "Beamer tauschen", "y": "📅 Termin"}]};
 const D=readData()||(location.hash==="#demo"?DEMO:null);
 function parseD(s){const m=/^(\d{4})-(\d\d)-(\d\d)(?: (\d\d):(\d\d))?$/.exec(s||"");return m?{d:new Date(+m[1],m[2]-1,+m[3],+(m[4]||0),+(m[5]||0)),t:!!m[4]}:null}
 function dayLabel(d){const t=new Date();t.setHours(0,0,0,0);const x=new Date(d);x.setHours(0,0,0,0);const diff=Math.round((x-t)/864e5);
@@ -122,21 +142,49 @@ function itemHTML(it,i){
  const p=parseD(it.w),late=p&&(p.t?p.d<Date.now()-2*36e5:p.d<new Date(new Date().setHours(0,0,0,0)));
  const time=p?(p.t?`${String(p.d.getHours()).padStart(2,"0")}:${String(p.d.getMinutes()).padStart(2,"0")}`:"ganzt."):"—";
  const sub=[it.c,it.o?"🙋 "+it.o:"🙋 noch frei"].filter(Boolean).join(" · ");
+ const stg=it.d?"✅ erledigt":it.s||"";
  const det=[it.p&&`<p>📍 ${esc(it.p)}</p>`,it.k&&`<p>☎ ${esc(it.k)}</p>`,it.x&&`<p>${esc(it.x)}</p>`,`<p>Nr. ${esc(it.n)}${it.y?" · "+esc(it.y):""}</p>`,
   it.l&&`<a href="${esc(it.l)}">Im Chat öffnen ›</a>`].filter(Boolean).join("");
- return `<div class="item${late?" late":""}" data-i="${i}"><button type="button" aria-expanded="false"><span class="time">${time}</span><span class="ttl">${esc(it.t)}</span><span class="sub2">${esc(sub)}</span></button><div class="det">${det}</div></div>`}
+ return `<div class="item${late&&!it.d?" late":""}${it.d?" done":""}" data-i="${i}"><button type="button" aria-expanded="false"><span class="time">${time}</span><span class="ttl">${esc(it.t)}</span><span class="sub2">${esc(sub)}${stg?`<br><span class="stg">${esc(stg)}</span>`:""}</span></button><div class="det">${det}</div></div>`}
 function listView(items,emptyText){
  if(!D)return noData;
  if(!items.length)return `<div class="empty">${emptyText}</div>`;
  let out="",last="";
  items.forEach((it,i)=>{const p=parseD(it.w);const lbl=p?dayLabel(p.d):"Ohne Datum";if(lbl!==last){out+=`<div class="day">${esc(lbl)}</div>`;last=lbl}out+=itemHTML(it,i)});
  return out+(D.ts?`<p class="stamp">Stand: ${esc(D.ts)} · neu laden mit /app</p>`:"")}
+const MON=["Jan","Feb","Mär","Apr","Mai","Jun","Jul","Aug","Sep","Okt","Nov","Dez"];
+const d0=x=>{const y=new Date(x);y.setHours(0,0,0,0);return y};
+const key=x=>`${x.getFullYear()}-${x.getMonth()}-${x.getDate()}`;
+const monday=x=>{const y=d0(x);y.setDate(y.getDate()-((y.getDay()+6)%7));return y};
+let wk=monday(new Date()),sel=d0(new Date());
+function kw(x){const t=new Date(Date.UTC(x.getFullYear(),x.getMonth(),x.getDate()));const n=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-n);
+ const y0=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-y0)/864e5+1)/7)}
+function calView(){
+ if(!D)return noData;
+ const all=D.t||[],by={},nod=[];
+ all.forEach((it,i)=>{const p=parseD(it.w);if(!p){nod.push(i);return}(by[key(p.d)]=by[key(p.d)]||[]).push(i)});
+ const today=d0(new Date());let days="";
+ for(let j=0;j<7;j++){const x=new Date(wk);x.setDate(x.getDate()+j);const ids=by[key(x)]||[];
+  const late=x<today&&ids.some(i=>!all[i].d);
+  days+=`<button type="button" class="dbtn${ids.length?" has":""}${late?" late":""}${+x===+today?" now":""}" data-day="${+x}" aria-pressed="${+x===+sel}" aria-label="${WD[x.getDay()]} ${x.getDate()}. ${MON[x.getMonth()]}, ${ids.length} Termine"><small>${WD[x.getDay()]}</small><b>${x.getDate()}</b><i></i></button>`}
+ const end=new Date(wk);end.setDate(end.getDate()+6);
+ const head=`KW ${kw(wk)} · ${wk.getDate()}.${wk.getMonth()!==end.getMonth()?" "+MON[wk.getMonth()]:""} – ${end.getDate()}. ${MON[end.getMonth()]}`;
+ const ids=(by[key(sel)]||[]).slice().sort((a,b)=>parseD(all[a].w).d-parseD(all[b].w).d);
+ let out=`<div class="cal" id="cal"><div class="calh"><button type="button" data-w="-1" aria-label="Vorige Woche">‹</button><b>${esc(head)}</b>`+
+  `${+monday(today)!==+wk?`<button type="button" class="tdy" data-w="0">Heute</button>`:""}<button type="button" data-w="1" aria-label="Nächste Woche">›</button></div><div class="week">${days}</div></div>`;
+ out+=`<div class="day">${esc(dayLabel(sel).replace("Überfällig · ",""))}</div>`;
+ out+=ids.length?ids.map(i=>itemHTML(all[i],i)).join(""):`<div class="empty">Keine Termine an diesem Tag</div>`;
+ if(nod.length)out+=`<div class="day">Ohne Datum</div>`+nod.map(i=>itemHTML(all[i],i)).join("");
+ return out+(D.ts?`<p class="stamp">Stand: ${esc(D.ts)} · neu laden mit /app</p>`:"")}
+function moveWeek(n){if(n===0){wk=monday(new Date());sel=d0(new Date())}else{wk=new Date(wk);wk.setDate(wk.getDate()+7*n);sel=new Date(wk);
+ const t=d0(new Date());if(+monday(t)===+wk)sel=t}render()}
 function cmdView(){const f=(window._cq||"").toLowerCase();return COMMANDS.map(([g,rows])=>[g,rows.filter(r=>!f||r.join(" ").toLowerCase().includes(f))]).filter(([r])=>r.length).map(([g,rows])=>`<h2>${esc(g)}</h2><div class="list">`+rows.map(([c,d])=>`<button class="row" type="button" data-c="${esc(c)}"><code>${esc(c)}</code><span>${esc(d)}</span></button>`).join("")+`</div>`).join("")}
 const view=document.getElementById("view");let cur="termine",shown=[];
 function render(){
  if(cur==="befehle"){view.innerHTML=cmdView();return}
  shown=cur==="termine"?(D&&D.t||[]):(D&&D.m||[]);
- view.innerHTML=(cur==="meine"?profHTML():"")+listView(shown,cur==="termine"?"Keine offenen Termine 🎉":"Du hast nichts offen 🎉")}
+ if(cur==="termine"){view.innerHTML=calView();return}
+ view.innerHTML=profHTML()+listView(shown,"Du hast nichts offen 🎉")}
 function profHTML(){const p=D&&D.p;if(!p)return"";const bot=D.b||"GrassauAgent";
  return `<div class="prof"><div><b>👤 ${esc(p.n||"")}</b><span>${esc(p.r||"Mitarbeiter")}${p.z?" · "+esc(p.z):""}</span></div>`+
  `<a class="pedit" href="https://t.me/${esc(bot)}?start=profil">✏️ Ändern</a></div>`}
@@ -145,7 +193,13 @@ document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.cl
 const toast=document.getElementById("toast");
 function say(t){toast.textContent=t;toast.classList.add("on");clearTimeout(say.t);say.t=setTimeout(()=>toast.classList.remove("on"),1500)}
 const tg=()=>window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initData!==undefined?window.Telegram.WebApp:null;
+let tx=null;
+view.addEventListener("touchstart",e=>{tx=e.target.closest("#cal")?[e.touches[0].clientX,e.touches[0].clientY]:null},{passive:true});
+view.addEventListener("touchend",e=>{if(!tx)return;const dx=e.changedTouches[0].clientX-tx[0],dy=e.changedTouches[0].clientY-tx[1];tx=null;
+ if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5)moveWeek(dx<0?1:-1)});
 view.addEventListener("click",async e=>{
+ const wb=e.target.closest("[data-w]");if(wb){moveWeek(+wb.dataset.w);return}
+ const db=e.target.closest(".dbtn");if(db){sel=new Date(+db.dataset.day);render();return}
  const a=e.target.closest(".det a,.pedit");if(a){const w=tg();if(w){e.preventDefault();w.openTelegramLink(a.href)}return}
  const head=e.target.closest(".item>button");if(head){const it=head.parentElement;const o=it.classList.toggle("open");head.setAttribute("aria-expanded",o);return}
  const r=e.target.closest(".row");if(!r)return;const c=r.dataset.c;
